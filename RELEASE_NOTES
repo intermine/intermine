@@ -7,6 +7,47 @@
  * information or http://www.gnu.org/copyleft/lesser.html.
  *
  */
+InterMine 5.1.1 (November 2026, security release)
+
+Two security fixes for every InterMine web application and build up to and including 5.1.0.
+Please upgrade as soon as you can; the GitHub security advisories of the repository give details.
+
+- XML parsing. Reported by Santosh Kumar Puppala (https://github.com/Santoshkumarpuppala), thank you.
+  InterMine's XML parser accepted document type declarations and resolved external entities in
+  XML sent to the web application (saved queries, templates, lists, tags and query XML, in the
+  classic pages and the web services). The parser (org.intermine.metadata.SAXParser and
+  org.intermine.util.SAXParser) now refuses any DOCTYPE and never loads external entities, DTDs or
+  XIncludes. The web service query validator and the services listing use the same parser.
+- Missing authorisation checks. Found by the InterMine maintainers while reviewing the first report.
+  Several classic web application actions and AJAX (DWR) methods did not check who called them:
+  account API keys, superuser management, tag import, export and deletion, adding and removing
+  list items, template export, usage statistics, template summaries and the news preview. Each now
+  checks the visitor's own account or superuser rights, and a profile without a user name can no
+  longer delete or list other users' tags.
+
+Behaviour changes that mine maintainers must know about:
+- A mine's own data source (converter or retriever) that parses a file containing a DOCTYPE with
+  SAXParser.parse now gets an error: use SAXParser.parseAllowingDoctype for such trusted files (it
+  accepts the declaration and still loads nothing external). The bundled entrez-organism,
+  update-publications and interpro sources already do. InterMine's own XML formats (model, items,
+  project, queries, templates, lists, tags) have no DOCTYPE and are not affected.
+- Tag import (importTags.do, linked from MyMine) is for the superuser only; others get HTTP 403.
+- Tag export (exportTags.do) needs a login; anonymous visitors get HTTP 403.
+- The DWR methods generateApiKey and deleteApiKey act only on the caller's own account.
+- modifySuperUser.do and summariseTemplates.do, the preCompute and summarise DWR methods and the
+  usage statistics (TrackAjaxServices) are for the superuser only.
+- Adding items to and removing items from a list on the list page works on the visitor's own lists
+  only, as the list web services already did.
+- The news preview fetches only the mine's configured feed (web property project.rss).
+- Classic loadQuery.do?method=xml answers HTTP 400 with a fixed message for query XML that the
+  parser refuses; the query web services answer HTTP 400 as well, and the classic import forms
+  show a form error.
+
+Upgrading from 5.1.0: set systemProp.imVersion=5.1.1 and systemProp.bioVersion=5.1.1 in your mine's
+gradle.properties, then rebuild and redeploy the webapp (for example ./gradlew clean, then
+./gradlew cargoRedeployRemote). No database rebuild is needed. Afterwards a superuser should check
+the list of superusers and the API keys of administrative accounts.
+
 InterMine 5.1.0 (August 2022)
 
 #2025 - FAIR: PURLs come from config file
