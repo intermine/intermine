@@ -17,6 +17,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
+import org.apache.log4j.Logger;
 import org.apache.struts.action.ActionForm;
 import org.apache.struts.action.ActionForward;
 import org.apache.struts.action.ActionMapping;
@@ -45,28 +46,48 @@ import org.intermine.web.logic.session.SessionMethods;
 @SuppressWarnings("deprecation")
 public class LoadQueryAction extends InterMineDispatchAction
 {
+    private static final Logger LOG = Logger.getLogger(LoadQueryAction.class);
+
     /**
      * Load a query from path query XML passed as a request parameter.
      * @param mapping The ActionMapping used to select this instance
      * @param form The optional ActionForm bean for this request (if any)
      * @param request The HTTP request we are processing
      * @param response The HTTP response we are creating
-     * @return an ActionForward object defining where control goes next
+     * @return an ActionForward object defining where control goes next, or null if the response
+     *  has been written (an export, or a 400 when the query parameter is missing or is not
+     *  valid path query XML)
      * @exception Exception if the application business logic throws
      *  an exception
      */
     public ActionForward xml(ActionMapping mapping, ActionForm form, HttpServletRequest request,
             HttpServletResponse response)
         throws Exception {
+        String queryXml = request.getParameter("query");
+        PathQuery query = null;
+        if (queryXml != null) {
+            try {
+                query = PathQueryBinding.unmarshalPathQuery(new StringReader(queryXml),
+                        PathQuery.USERPROFILE_VERSION);
+            } catch (RuntimeException e) {
+                // XML that is not well formed, or that the parser refuses (a DOCTYPE: see
+                // org.intermine.metadata.SAXParser), is the client's error. Answer 400 without
+                // the parser's message, rather than an error page that echoes it with a stack
+                // trace.
+                LOG.info("Refused query XML: " + e.getMessage());
+            }
+        }
+        if (query == null) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                    "The 'query' request parameter is missing or is not valid path query XML");
+            return null;
+        }
         HttpSession session = request.getSession();
         final InterMineAPI im = SessionMethods.getInterMineAPI(session);
         Profile profile = SessionMethods.getProfile(session);
         String trail = request.getParameter("trail");
-        String queryXml = request.getParameter("query");
         Boolean skipBuilder = Boolean.valueOf(request.getParameter("skipBuilder"));
         String exportFormat = request.getParameter("exportFormat");
-        PathQuery query = PathQueryBinding.unmarshalPathQuery(new StringReader(queryXml),
-                PathQuery.USERPROFILE_VERSION);
         BagManager bagManager = im.getBagManager();
 
         Map<String, InterMineBag> allBags = bagManager.getBags(profile);
