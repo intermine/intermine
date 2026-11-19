@@ -19,14 +19,19 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
+import javax.xml.parsers.SAXParserFactory;
+import javax.xml.transform.sax.SAXSource;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import javax.xml.validation.Validator;
 
 import org.apache.log4j.Logger;
+import org.intermine.metadata.SAXParser;
 import org.intermine.webservice.server.exceptions.ServiceException;
+import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
+import org.xml.sax.XMLReader;
 
 /**
  * XMLValidator is class that validates xml string according an XML Schema at specified url.
@@ -72,7 +77,15 @@ public class XMLValidator
 
             Validator validator = schema.newValidator();
             validator.setErrorHandler(errorHandler);
-            validator.validate(new StreamSource(new StringReader(xml)));
+            // The document comes from a web request. Parse it with InterMine's hardened parser
+            // (a DOCTYPE is an error, nothing external is ever loaded) instead of letting the
+            // validator parse the raw string with its default, unhardened settings. Schema
+            // validation needs a namespace-aware parser.
+            SAXParserFactory parserFactory = SAXParser.newSAXParserFactory(false);
+            parserFactory.setNamespaceAware(true);
+            XMLReader reader = parserFactory.newSAXParser().getXMLReader();
+            reader.setEntityResolver(SAXParser.refusingEntityResolver());
+            validator.validate(new SAXSource(reader, new InputSource(new StringReader(xml))));
 
         } catch (SAXParseException e) {
             LOG.debug(e);
