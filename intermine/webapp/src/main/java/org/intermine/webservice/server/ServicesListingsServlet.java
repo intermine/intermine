@@ -20,7 +20,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
-import javax.xml.parsers.SAXParserFactory;
 
 import org.apache.commons.lang.StringUtils;
 import org.apache.log4j.Logger;
@@ -79,10 +78,11 @@ public class ServicesListingsServlet extends HttpServlet
     }
 
     private SAXParser getParser() {
-        SAXParserFactory fac = SAXParserFactory.newInstance();
         SAXParser parser = null;
         try {
-            parser = fac.newSAXParser();
+            // web.xml is the mine's own file, and an old one may start with a DOCTYPE: allow
+            // that, but use the hardened parser so that nothing external is ever loaded
+            parser = org.intermine.metadata.SAXParser.newSAXParser(true);
         } catch (SAXException e) {
             LOGGER.error(e);
         } catch (ParserConfigurationException e) {
