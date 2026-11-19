@@ -136,6 +136,60 @@ public class SAXParserTest
         assertEquals(2, handler.elements);
     }
 
+    @Test
+    public void allowingDoctypeStillLoadsNothingExternal() throws Exception {
+        String[] docs = {
+            "<!DOCTYPE r SYSTEM \"" + listener.url("x.dtd") + "\"><r>a</r>",
+            "<!DOCTYPE r [<!ENTITY m SYSTEM \"" + markerUri + "\">]><r>a&m;</r>",
+            "<!DOCTYPE r [<!ENTITY e SYSTEM \"" + listener.url("e") + "\">]><r>a&e;</r>",
+            "<!DOCTYPE r [<!ENTITY % p SYSTEM \"" + listener.url("p.dtd") + "\"> %p;]><r>a</r>",
+        };
+        for (String xml : docs) {
+            Recorder handler = new Recorder();
+            SAXParser.parseAllowingDoctype(new InputSource(new StringReader(xml)), handler);
+            assertEquals("a", handler.text.toString());
+        }
+        assertEquals("the parser connected to the listener", 0, listener.connections());
+    }
+
+    @Test
+    public void allowingDoctypeReadsAnEntrezStyleDocument() throws Exception {
+        String xml = "<?xml version=\"1.0\"?>\n<!DOCTYPE eSummaryResult PUBLIC "
+            + "\"-//NLM//DTD eSummaryResult//EN\" \"" + listener.url("esummary.dtd") + "\">\n"
+            + "<eSummaryResult><DocSum><Id>7227</Id><Item>caf&#233; &amp; co</Item></DocSum>"
+            + "</eSummaryResult>";
+        Recorder handler = new Recorder();
+        SAXParser.parseAllowingDoctype(new InputSource(new StringReader(xml)), handler);
+        assertEquals(4, handler.elements);
+        assertEquals("7227café & co", handler.text.toString());
+        assertEquals("the parser fetched the DTD", 0, listener.connections());
+    }
+
+    @Test
+    public void allowingDoctypeStopsEntityExpansion() throws Exception {
+        try {
+            SAXParser.parseAllowingDoctype(new InputSource(new StringReader(laughs())),
+                    new Recorder());
+            fail("a billion laughs document was expanded");
+        } catch (SAXException e) {
+            // the secure processing limit on entity expansion
+        }
+    }
+
+    @Test
+    public void factoryForOtherCallersIsHardened() throws Exception {
+        String xml = "<!DOCTYPE r SYSTEM \"" + listener.url("x.dtd") + "\"><r/>";
+        try {
+            SAXParser.newSAXParser(false).parse(new InputSource(new StringReader(xml)),
+                    new Recorder());
+            fail("a document with a DOCTYPE declaration was accepted");
+        } catch (SAXException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("DOCTYPE"));
+        }
+        SAXParser.newSAXParser(true).parse(new InputSource(new StringReader(xml)), new Recorder());
+        assertEquals("the parser fetched the DTD", 0, listener.connections());
+    }
+
     /** A billion laughs document (it would expand to 10^9 copies of "lol"). */
     static String laughs() {
         StringBuilder sb = new StringBuilder("<!DOCTYPE r [<!ENTITY l0 \"lol\">");
