@@ -1179,8 +1179,12 @@ public class AjaxServices
         try {
             HttpServletRequest request = getRequest();
             HttpSession session = request.getSession();
-            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             Profile profile  = getProfile(request);
+            if (profile == null || !profile.isLoggedIn()) {
+                // an anonymous visitor has no tags; with no user name the tag of any user matched
+                return "Deleting tag failed.";
+            }
+            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             TagManager manager = im.getTagManager();
             BagManager bm = im.getBagManager();
             TemplateManager tm = im.getTemplateManager();

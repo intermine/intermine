@@ -57,8 +57,16 @@ public class ImportTagsAction extends InterMineAction
         throws Exception {
         ImportTagsForm f = (ImportTagsForm) form;
         HttpSession session = request.getSession();
-        final InterMineAPI im = SessionMethods.getInterMineAPI(session);
         Profile profile = SessionMethods.getProfile(session);
+        // Superuser only: MyMine links to this form for the superuser only, the import stores
+        // tags without the check on reserved "im:" tags, and "overwriting" deletes the user's
+        // tags (every user's tags, for an anonymous visitor with no user name).
+        if (profile == null || !profile.isSuperuser()) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                    "Only the superuser can import tags.");
+            return null;
+        }
+        final InterMineAPI im = SessionMethods.getInterMineAPI(session);
         ProfileManager pm = im.getProfileManager();
 
         if (f.isOverwriting()) {
