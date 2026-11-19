@@ -17,6 +17,7 @@ import java.util.List;
 import org.intermine.api.InterMineAPITestCase;
 import org.intermine.api.profile.TagManager.TagNameException;
 import org.intermine.api.profile.TagManager.TagNamePermissionException;
+import org.intermine.api.tag.TagNames;
 import org.intermine.api.tag.TagTypes;
 import org.intermine.model.InterMineObject;
 import org.intermine.api.userprofile.Tag;
@@ -129,6 +130,58 @@ public class TagManagerTest extends InterMineAPITestCase
         assertFalse(TagManager.isValidTagName("'; drop table userprofile;"));
         assertFalse(TagManager.isValidTagName(null));
         assertFalse(TagManager.isValidTagName("invalidTagName@"));
+    }
+
+    // A null user name means "every user" to getTags. Deleting with it must be refused, or one
+    // call removes the tags of every user, the superuser's im:public tags included.
+    public void testDeleteTagsRefusesNullUserName() throws Exception {
+        manager.addTag("list1Tag", "list1", TagTypes.BAG, bobProfile);
+        manager.addTag(TagNames.IM_PUBLIC, "list1", TagTypes.BAG, pm.getSuperuserProfile());
+        try {
+            manager.deleteTags(null, null, null, null);
+            fail("Expected IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            // expected
+        }
+        assertEquals(1, manager.getTags("list1Tag", "list1", TagTypes.BAG, "bob").size());
+        assertEquals(1, manager.getTags(TagNames.IM_PUBLIC, "list1", TagTypes.BAG,
+                "superUser").size());
+    }
+
+    public void testDeleteObjectTagsRefusesNullUserName() throws Exception {
+        manager.addTag("list1Tag", "list1", TagTypes.BAG, bobProfile);
+        manager.addTag(TagNames.IM_PUBLIC, "list1", TagTypes.BAG, pm.getSuperuserProfile());
+        try {
+            manager.deleteObjectTags("list1", TagTypes.BAG, null);
+            fail("Expected IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            // expected
+        }
+        assertEquals(1, manager.getTags("list1Tag", "list1", TagTypes.BAG, "bob").size());
+        assertEquals(1, manager.getTags(TagNames.IM_PUBLIC, "list1", TagTypes.BAG,
+                "superUser").size());
+    }
+
+    public void testDeleteTagRefusesNullUserName() throws Exception {
+        manager.addTag("list1Tag", "list1", TagTypes.BAG, bobProfile);
+        try {
+            manager.deleteTag("list1Tag", "list1", TagTypes.BAG, null);
+            fail("Expected IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            // expected
+        }
+        assertEquals(1, manager.getTags("list1Tag", "list1", TagTypes.BAG, "bob").size());
+    }
+
+    // Listing "the user's tags" for no user would list every user's tags.
+    public void testGetUserTagsRefusesNullUserName() throws Exception {
+        manager.addTag("list1Tag", "list1", TagTypes.BAG, bobProfile);
+        try {
+            manager.getUserTags((String) null);
+            fail("Expected IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            // expected
+        }
     }
 
     private boolean tagExists(List<Tag> tags, String name, String taggedObject, String type,
