@@ -13,14 +13,16 @@ package org.intermine.util;
 import java.io.IOException;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
 
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
- * Basic SAX Parser
+ * The SAX parser used by the objectstore, the user profile bindings and the data sources. It
+ * delegates to {@link org.intermine.metadata.SAXParser}, so that there is one hardened parser
+ * configuration: a document with a DOCTYPE declaration is rejected, and nothing external (DTD,
+ * entity, schema) is ever loaded. See that class for the details and the reasons.
  *
  * @author Mark Woodbridge
  */
@@ -30,45 +32,54 @@ public final class SAXParser
     }
 
     /**
-     * Parse the an xml file
+     * Parse an XML document with a hardened parser. A document with a DOCTYPE declaration is
+     * rejected.
+     *
      * @param is the inputsource to parse
      * @param handler the SAX event handler to use
-     * @throws SAXException if an error occurs during parsing
+     * @throws SAXException if an error occurs during parsing, including a document that has a
+     * DOCTYPE declaration
      * @throws IOException if an error occurs reading from the InputSource
-     * @throws ParserConfigurationException if there is an error in the config
+     * @throws ParserConfigurationException if the parser cannot be hardened
      */
     public static void parse(InputSource is, DefaultHandler handler)
         throws SAXException, IOException, ParserConfigurationException {
-        parse(is, handler, true);
+        org.intermine.metadata.SAXParser.parse(is, handler);
     }
 
     /**
-     * Parse the an xml file
+     * Parse an XML document with a hardened parser. A document with a DOCTYPE declaration is
+     * rejected. The <code>validate</code> argument is kept for compatibility and is ignored
+     * (see {@link org.intermine.metadata.SAXParser#parse(InputSource, DefaultHandler, boolean)});
+     * a data source that reads a file with a DOCTYPE uses
+     * {@link #parseAllowingDoctype(InputSource, DefaultHandler)}.
+     *
      * @param is the inputsource to parse
      * @param handler the SAX event handler to use
-     * @param validate if true, validate before parsing
-     * @throws SAXException if an error occurs during parsing
+     * @param validate ignored
+     * @throws SAXException if an error occurs during parsing, including a document that has a
+     * DOCTYPE declaration
      * @throws IOException if an error occurs reading from the InputSource
-     * @throws ParserConfigurationException if there is an error in the config
+     * @throws ParserConfigurationException if the parser cannot be hardened
      */
     public static void parse(InputSource is, DefaultHandler handler, boolean validate)
         throws SAXException, IOException, ParserConfigurationException {
-        try {
-            SAXParserFactory factory = SAXParserFactory.newInstance();
-            factory.setValidating(validate);
-            if (!validate) {
-                factory.setFeature(
-                        "http://apache.org/xml/features/nonvalidating/load-external-dtd",
-                        false);
-            }
-            factory.newSAXParser().parse(is, handler);
-        } catch (ParserConfigurationException e) {
-            ParserConfigurationException e2 = new ParserConfigurationException("The underlying "
-                    + "parser does not support the requested features");
-            e2.initCause(e);
-            throw e2;
-        } catch (SAXException e) {
-            throw e;
-        }
+        org.intermine.metadata.SAXParser.parse(is, handler, validate);
+    }
+
+    /**
+     * Parse a trusted third-party data file that may start with a DOCTYPE declaration. The
+     * declaration is accepted, but the external DTD and external entities are never loaded. Do
+     * not use this for XML that arrives in a web request.
+     *
+     * @param is the inputsource to parse
+     * @param handler the SAX event handler to use
+     * @throws SAXException if an error occurs during parsing
+     * @throws IOException if an error occurs reading from the InputSource
+     * @throws ParserConfigurationException if the parser cannot be hardened
+     */
+    public static void parseAllowingDoctype(InputSource is, DefaultHandler handler)
+        throws SAXException, IOException, ParserConfigurationException {
+        org.intermine.metadata.SAXParser.parseAllowingDoctype(is, handler);
     }
 }
