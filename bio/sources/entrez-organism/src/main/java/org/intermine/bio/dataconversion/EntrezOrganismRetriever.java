@@ -112,8 +112,10 @@ public class EntrezOrganismRetriever extends Task
                 String taxonId = i.next();
                 taxonIds.add(taxonId);
                 if (taxonIds.size() == BATCH_SIZE || !i.hasNext()) {
-                    SAXParser.parse(new InputSource(getReader(taxonIds)),
-                                    new Handler(toStore, itemFactory), false);
+                    // E-utilities responses start with a DOCTYPE; it is accepted, but the DTD
+                    // and any external entity are never fetched
+                    SAXParser.parseAllowingDoctype(new InputSource(getReader(taxonIds)),
+                                    new Handler(toStore, itemFactory));
                     for (Iterator<Item> j = toStore.iterator(); j.hasNext();) {
                         Item item = j.next();
                         writer.write(FullRenderer.render(item));

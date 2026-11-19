@@ -54,7 +54,8 @@ public class InterProConverter extends BioFileConverter
     public void process(Reader reader) throws Exception {
         InterProHandler handler = new InterProHandler(getItemWriter());
         try {
-            SAXParser.parse(new InputSource(reader), handler, false);
+            // interpro.xml starts with a DOCTYPE; it is accepted, but the DTD is never loaded
+            SAXParser.parseAllowingDoctype(new InputSource(reader), handler);
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException(e);
