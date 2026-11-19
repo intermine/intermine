@@ -49,6 +49,13 @@ public class ModifySuperUserAction extends InterMineAction
     public ActionForward execute(ActionMapping mapping, ActionForm form,
             HttpServletRequest request, HttpServletResponse response) throws Exception {
         HttpSession session = request.getSession();
+        Profile current = SessionMethods.getProfile(session);
+        // the user management page is the superuser's (MyMine "users" tab)
+        if (current == null || !current.isSuperuser()) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                    "Only a superuser can change superusers.");
+            return null;
+        }
         final InterMineAPI im = SessionMethods.getInterMineAPI(session);
         ProfileManager pm = im.getProfileManager();
         List<String> allUsers = pm.getProfileUserNames();

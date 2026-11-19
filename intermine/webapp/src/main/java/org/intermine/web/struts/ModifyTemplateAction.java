@@ -134,8 +134,8 @@ public class ModifyTemplateAction extends InterMineAction
 
         out.println("<template-queries>");
         Map<?, ?> myTemplates = profile.getSavedTemplates();
-        Map<?, ?> publicTemplates =
-                im.getProfileManager().getSuperuserProfile().getSavedTemplates();
+        // public templates only: the superuser's other templates are private
+        Map<?, ?> publicTemplates = im.getTemplateManager().getGlobalTemplates();
         for (int i = 0; i < mqf.getSelected().length; i++) {
             String name = mqf.getSelected()[i];
             String xml = null;
