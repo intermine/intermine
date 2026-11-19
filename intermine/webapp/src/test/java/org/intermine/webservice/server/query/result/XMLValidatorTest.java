@@ -19,7 +19,10 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.After;
@@ -41,13 +44,7 @@ public class XMLValidatorTest
 
     @Before
     public void setUp() throws IOException {
-        // user.dir is the project directory or the root of the intermine build
-        File base = new File(System.getProperty("user.dir"));
-        File xsd = new File(base, "src/main/webapp/webservice/query.xsd");
-        if (!xsd.isFile()) {
-            xsd = new File(base, "webapp/src/main/webapp/webservice/query.xsd");
-        }
-        schemaUrl = xsd.toURI().toString();
+        schemaUrl = findSchema().toURI().toString();
         server = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"));
         Thread t = new Thread(() -> {
             while (!server.isClosed()) {
@@ -67,6 +64,34 @@ public class XMLValidatorTest
     @After
     public void tearDown() throws IOException {
         server.close();
+    }
+
+    /**
+     * The webapp's query.xsd. user.dir is not always the project directory: with Gradle 4.9 the
+     * test JVM gets the Gradle daemon's user.dir (the build copies System.properties into the
+     * tests), so the search also starts from where this test class was compiled to.
+     */
+    private static File findSchema() {
+        String rel = "src/main/webapp/webservice/query.xsd";
+        List<File> starts = new ArrayList<>();
+        starts.add(new File(System.getProperty("user.dir")));
+        try {
+            starts.add(new File(XMLValidatorTest.class.getProtectionDomain().getCodeSource()
+                    .getLocation().toURI()));
+        } catch (URISyntaxException e) {
+            // user.dir only
+        }
+        for (File start : starts) {
+            for (File dir = start; dir != null; dir = dir.getParentFile()) {
+                for (String path : new String[] {rel, "webapp/" + rel}) {
+                    File xsd = new File(dir, path);
+                    if (xsd.isFile()) {
+                        return xsd;
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("query.xsd not found from " + starts);
     }
 
     @Test
