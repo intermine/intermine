@@ -227,6 +227,10 @@ public class TruncatedSqlGeneratorTest extends SqlGeneratorTest
 
         results.put("Upper", "SELECT UPPER(a1_.name) AS a2_ FROM InterMineObject AS a1_ WHERE a1_.tableclass = 'org.intermine.model.testmodel.Employee' ORDER BY UPPER(a1_.name)");
         results2.put("Upper", Collections.singleton("InterMineObject"));
+        results.put("Length", "SELECT LENGTH(a1_.name) AS a2_ FROM InterMineObject AS a1_ WHERE a1_.tableclass = 'org.intermine.model.testmodel.Employee' ORDER BY LENGTH(a1_.name)");
+        results2.put("Length", Collections.singleton("InterMineObject"));
+        results.put("Concat", "SELECT (a1_.name || ' is an employee') AS a2_ FROM InterMineObject AS a1_ WHERE a1_.tableclass = 'org.intermine.model.testmodel.Employee' ORDER BY (a1_.name || ' is an employee')");
+        results2.put("Concat", Collections.singleton("InterMineObject"));
         results.put("Greatest", "SELECT GREATEST(2000,a1_.vatNumber) AS a2_ FROM InterMineObject AS a1_ WHERE a1_.tableclass = 'org.intermine.model.testmodel.Company' ORDER BY GREATEST(2000,a1_.vatNumber)");
         results2.put("Greatest", Collections.singleton("InterMineObject"));
         results.put("Least", "SELECT LEAST(2000,a1_.vatNumber) AS a2_ FROM InterMineObject AS a1_ WHERE a1_.tableclass = 'org.intermine.model.testmodel.Company' ORDER BY LEAST(2000,a1_.vatNumber)");

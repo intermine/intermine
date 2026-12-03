@@ -139,8 +139,9 @@ public final class QueryCloner
                         cloneThing(origE.getArg1(), fromElementMap, qopeMap),
                         (QueryEvaluable) cloneThing(origE.getArg2(), fromElementMap, qopeMap),
                         (QueryEvaluable) cloneThing(origE.getArg3(), fromElementMap, qopeMap));
-            } else if ((origE.getOperation() == QueryExpression.LOWER) || (origE.getOperation()
-                    == QueryExpression.UPPER)) {
+            } else if ((origE.getOperation() == QueryExpression.LOWER)
+                    || (origE.getOperation() == QueryExpression.UPPER)
+                    || (origE.getOperation() == QueryExpression.LENGTH)) {
                 return new QueryExpression(origE.getOperation(),
                         (QueryEvaluable) cloneThing(origE.getArg1(), fromElementMap, qopeMap));
             } else {

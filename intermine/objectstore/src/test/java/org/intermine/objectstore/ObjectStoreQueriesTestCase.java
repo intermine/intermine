@@ -1543,7 +1543,7 @@ public abstract class ObjectStoreQueriesTestCase extends QueryTestCase
         QueryClass qc = new QueryClass(Employee.class);
         q.addFrom(qc);
         QueryField f = new QueryField(qc, "name");
-	QueryValue isAnEmployee = new QueryValue(" is an employee");
+        QueryValue isAnEmployee = new QueryValue(" is an employee");
         QueryExpression e = new QueryExpression(f, QueryExpression.CONCAT, isAnEmployee);
         q.addToSelect(e);
         return q;

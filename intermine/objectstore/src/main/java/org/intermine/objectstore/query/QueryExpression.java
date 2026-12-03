@@ -264,32 +264,19 @@ public class QueryExpression implements QueryEvaluable
      * @throws IllegalArgumentException if there is a mismatch between the argument and operation
      */
     public QueryExpression(int op, QueryEvaluable arg) {
-        if (op == UPPER || op == LOWER) {
+        if (!(op == UPPER || op == LOWER || op == LENGTH)) {
+            throw new IllegalArgumentException("Invalid operation for specified arguments");
+        }
         if (arg.getType().equals(UnknownTypeValue.class)) {
             arg.youAreType(String.class);
         } else if (!arg.getType().equals(String.class)
                 && !arg.getType().equals(org.intermine.objectstore.query.ClobAccess.class)) {
             throw new ClassCastException("Invalid argument (" + arg.getType() + ") for "
-                                             + (op == UPPER ? "UPPER()" : "LOWER()")
-                                             + " operation");
+                    + getOpName(op) + "() operation");
         }
         arg1 = arg;
         this.op = op;
-        type = String.class;
-        } else if (op == LENGTH) {
-            if (arg.getType().equals(UnknownTypeValue.class)) {
-                arg.youAreType(String.class);
-            } else if (!arg.getType().equals(String.class)
-                       && !arg.getType().equals(org.intermine.objectstore.query.ClobAccess.class)) {
-                throw new ClassCastException("Invalid argument (" + arg.getType()
-                                             + ") for LENGTH() operation");
-            }
-            arg1 = arg;
-            this.op = op;
-            type = Integer.class;
-        } else {
-            throw new IllegalArgumentException("Invalid operation for specified arguments");
-        }
+        type = (op == LENGTH) ? Integer.class : String.class;
     }
 
     /**

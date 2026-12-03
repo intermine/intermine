@@ -233,6 +233,8 @@ safe_function:
             | "least" OPEN_PAREN! abstract_value COMMA! abstract_value CLOSE_PAREN!
             | "ceil" OPEN_PAREN! abstract_value CLOSE_PAREN!
             | "floor" OPEN_PAREN! abstract_value CLOSE_PAREN!
+            // length() and concat() match as identifiers, so fields named "length" still parse.
+            | IDENTIFIER OPEN_PAREN! abstract_value (COMMA! abstract_value)? CLOSE_PAREN!
         )
         { #safe_function = #([SAFE_FUNCTION, "SAFE_FUNCTION"], #safe_function); }
     ;

@@ -548,8 +548,8 @@ public class IqlQuery
                 + (qe.getArg3() == null ? "" : ", "
                         + nodeToString(q, qe.getArg3(), parameters, null)) + ")";
         } else if (qe.getOperation() == QueryExpression.CONCAT) {
-            return nodeToString(q, qe.getArg1(), parameters, null) + "||"
-                + nodeToString(q, qe.getArg2(), parameters, null);
+            return "CONCAT(" + nodeToString(q, qe.getArg1(), parameters, null) + ", "
+                + nodeToString(q, qe.getArg2(), parameters, null) + ")";
         } else if (qe.getOperation() == QueryExpression.INDEX_OF) {
             return "INDEXOF(" + nodeToString(q, qe.getArg1(), parameters, null) + ", "
                 + nodeToString(q, qe.getArg2(), parameters, null) + ")";

@@ -208,8 +208,8 @@ public abstract class ObjectStoreQueryTestCase {
         queries.put("Upper", upper());
         queries.put("Greatest", greatest());
         queries.put("Least", least());
-	queries.put("Length", length());
-	queries.put("Concat", concat());
+        queries.put("Length", length());
+        queries.put("Concat", concat());
 
         // test 'foo' IN bag
         queries.put("LargeBagConstraint", largeBagConstraint(false));
@@ -650,6 +650,14 @@ public abstract class ObjectStoreQueryTestCase {
                 {new Integer(10)},
                 {new Integer(10)}};
         results.put("Length", ObjectStoreTestUtils.toList(r));
+
+        r = new Object[][]{{"EmployeeA1 is an employee"},
+                {"EmployeeA2 is an employee"},
+                {"EmployeeA3 is an employee"},
+                {"EmployeeB1 is an employee"},
+                {"EmployeeB2 is an employee"},
+                {"EmployeeB3 is an employee"}};
+        results.put("Concat", ObjectStoreTestUtils.toList(r));
 
         r = new Object[][]{{data.get("EmployeeA1")},
                 {data.get("EmployeeA2")},
@@ -2186,7 +2194,7 @@ public abstract class ObjectStoreQueryTestCase {
         QueryClass qc = new QueryClass(Employee.class);
         q.addFrom(qc);
         QueryField f = new QueryField(qc, "name");
-	QueryValue isAnEmployee = new QueryValue(" is an employee");
+        QueryValue isAnEmployee = new QueryValue(" is an employee");
         QueryExpression e = new QueryExpression(f, QueryExpression.CONCAT, isAnEmployee);
         q.addToSelect(e);
         return q;

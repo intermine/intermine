@@ -97,6 +97,22 @@ public class IqlQueryParserTest extends IqlQueryTestCase
         assertEquals("SELECT 1 AS b, false AS c, true AS d, 1.2 AS e, 'hello' AS f, '2003-04-30 14:12:30.333' AS g FROM org.intermine.model.testmodel.Company AS Company", q.toString());
     }
 
+    public void testLengthAndConcatFunctions() throws Exception {
+        Query q = IqlQueryParser.parse(new IqlQuery("select length(e.name) as a, concat(e.name, 'x') as b from Employee as e", "org.intermine.model.testmodel"));
+        assertEquals("SELECT LENGTH(e.name) AS a, CONCAT(e.name, 'x') AS b FROM org.intermine.model.testmodel.Employee AS e", q.toString());
+        q = IqlQueryParser.parse(new IqlQuery("select e.name as a from Employee as e where length(e.name) > 5 and concat(e.name, 'x') = 'y'", "org.intermine.model.testmodel"));
+        assertEquals("SELECT e.name AS a FROM org.intermine.model.testmodel.Employee AS e WHERE (LENGTH(e.name) > 5 AND CONCAT(e.name, 'x') = 'y')", q.toString());
+    }
+
+    public void testUnknownFunction() throws Exception {
+        try {
+            IqlQueryParser.parse(new IqlQuery("select foo(e.name) as a from Employee as e", "org.intermine.model.testmodel"));
+            fail("Expected: IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            assertEquals("Unknown function: foo", e.getMessage());
+        }
+    }
+
     public void testValidPathExpressions() throws Exception {
         Query q = IqlQueryParser.parse(new IqlQuery("select subquery.c_.name as a, subquery.b as b from (select c_, c_.name as b from Company as c_) as subquery", "org.intermine.model.testmodel"));
         assertEquals("SELECT subquery.c_.name AS a, subquery.b AS b FROM (SELECT c_, c_.name AS b FROM org.intermine.model.testmodel.Company AS c_) AS subquery", q.toString());

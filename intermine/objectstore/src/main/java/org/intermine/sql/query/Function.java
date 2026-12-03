@@ -108,10 +108,18 @@ public class Function extends AbstractValue
      * LEAST(x, y) - takes two operands
      */
     public static final int LEAST = 20;
+    /**
+     * LENGTH(x) - takes one operand
+     */
+    public static final int LENGTH = 21;
+    /**
+     * x || y - string concatenation, takes two or more operands
+     */
+    public static final int CONCAT = 22;
 
     private static final String[] REPRESENTATIONS = {"", "COUNT(*)", "MAX(", "MIN(",
         "SUM(", "AVG(", " + ", " - ", " * ", " / ", " ^ ", " % ", "::", "STRPOS(", "SUBSTR(",
-        "COALESCE(", "LOWER(", "UPPER(", "STDDEV(", "GREATEST(", "LEAST("};
+        "COALESCE(", "LOWER(", "UPPER(", "STDDEV(", "GREATEST(", "LEAST(", "LENGTH(", " || "};
 
     /**
      * Constructor for this Function object.
@@ -120,7 +128,7 @@ public class Function extends AbstractValue
      * @throws IllegalArgumentException if operation is not valid
      */
     public Function(int operation) {
-        if ((operation < 1) || (operation > 20)) {
+        if ((operation < 1) || (operation > CONCAT)) {
             throw (new IllegalArgumentException("operation is not valid"));
         }
         this.operation = operation;
@@ -195,6 +203,7 @@ public class Function extends AbstractValue
             case LOWER:
             case UPPER:
             case STDDEV:
+            case LENGTH:
                 if (operands.size() < 1) {
                     throw (new IllegalStateException("This function needs an operand"));
                 }
@@ -209,6 +218,7 @@ public class Function extends AbstractValue
             case TYPECAST:
             case GREATEST:
             case LEAST:
+            case CONCAT:
             {
                 if (operands.size() < 2) {
                     throw (new IllegalStateException("This function needs two operands"));
