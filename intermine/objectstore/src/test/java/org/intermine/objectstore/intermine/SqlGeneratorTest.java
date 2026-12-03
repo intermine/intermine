@@ -297,6 +297,10 @@ public class SqlGeneratorTest extends SetupDataTestCase
 
         results.put("Upper", "SELECT UPPER(a1_.name) AS a2_ FROM Employee AS a1_ ORDER BY UPPER(a1_.name)");
         results2.put("Upper", Collections.singleton("Employee"));
+        results.put("Length", "SELECT LENGTH(a1_.name) AS a2_ FROM Employee AS a1_ ORDER BY LENGTH(a1_.name)");
+        results2.put("Length", Collections.singleton("Employee"));
+        results.put("Concat", "SELECT (a1_.name || ' is an employee') AS a2_ FROM Employee AS a1_ ORDER BY (a1_.name || ' is an employee')");
+        results2.put("Concat", Collections.singleton("Employee"));
         results.put("CollectionQueryOneMany", "SELECT a1_.id AS a1_id FROM Employee AS a1_ WHERE " + departmentA1Id + " = a1_.departmentId ORDER BY a1_.id");
         results2.put("CollectionQueryOneMany", new HashSet(Arrays.asList(new String[] {"InterMineObject", "Employee"})));
         results.put("CollectionQueryManyMany", "SELECT a1_.id AS a1_id FROM Secretary AS a1_, HasSecretarysSecretarys AS indirect0 WHERE " + companyBId + " = indirect0.HasSecretarys AND indirect0.Secretarys = a1_.id ORDER BY a1_.id");
@@ -635,6 +639,27 @@ public class SqlGeneratorTest extends SetupDataTestCase
         SqlGenerator.State state = new SqlGenerator.State();
         SqlGenerator.queryEvaluableToString(buffer, e1, null, state);
         assertEquals("SUBSTR('Hello', 3, 5)", buffer.toString());
+    }
+
+    public void testSelectQueryConcatExpression() throws Exception {
+        QueryValue v1 = new QueryValue("Hello");
+        QueryValue v2 = new QueryValue("world");
+        QueryExpression e1 = new QueryExpression(v1, QueryExpression.CONCAT, v2);
+        StringBuffer buffer = new StringBuffer();
+
+        SqlGenerator.State state = new SqlGenerator.State();
+        SqlGenerator.queryEvaluableToString(buffer, e1, null, state);
+        assertEquals("('Hello' || 'world')", buffer.toString());
+    }
+
+    public void testSelectQueryLengthExpression() throws Exception {
+        QueryValue v1 = new QueryValue("Hello");
+        QueryExpression e1 = new QueryExpression(QueryExpression.LENGTH, v1);
+        StringBuffer buffer = new StringBuffer();
+
+        SqlGenerator.State state = new SqlGenerator.State();
+        SqlGenerator.queryEvaluableToString(buffer, e1, null, state);
+        assertEquals("LENGTH('Hello')", buffer.toString());
     }
 
     public void testSelectQueryExpressionGreatestLeast() throws Exception {

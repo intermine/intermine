@@ -1170,6 +1170,21 @@ public class QueryTest extends TestCase
         assertEquals(sql, q1.toString());
     }
 
+    public void testLengthAndConcat() throws Exception {
+        String sql = "SELECT LENGTH(a1_.name) AS a2_, (a1_.name || ' x' || a1_.title) AS a3_, a1_.length AS a4_ FROM Employee AS a1_";
+        assertEquals(sql, new Query(sql).getSQLString());
+        sql = "SELECT a1_.name AS a2_ FROM Employee AS a1_ WHERE 5 < LENGTH(a1_.name) AND (a1_.name || 'x') = 'y'";
+        assertEquals(sql, new Query(sql).getSQLString());
+    }
+
+    public void testUnknownFunction() throws Exception {
+        try {
+            new Query("SELECT foo(a1_.name) AS a2_ FROM Employee AS a1_");
+            fail("Expected: IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+        }
+    }
+
     public void testScientificNumbers() throws Exception {
         Query q = new Query("SELECT table.field AS a FROM table WHERE table.field < 1.3432E-11");
         Query eq = new Query();
