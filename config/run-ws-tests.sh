@@ -30,7 +30,7 @@ if [ "$CLIENT" = "JS" ]; then
     # try to no install acorn anymore
     # npm install acorn
     npm install # installs deps
-    grunt test  # runs tests
+    npm test    # runs grunt from the client's devDependencies
 
 elif [ "$CLIENT" = "PY" ]; then
 
