@@ -382,7 +382,7 @@ public class QueryResultService extends AbstractQueryService
             }
         }
 
-        ResultProcessor processor = makeResultProcessor();
+        ResultProcessor processor = makeResultProcessor(pq);
         if (it.hasNext()) { // Prime the batch fetching pumps
             try {
                 if (canGoFaster) {
@@ -398,7 +398,7 @@ public class QueryResultService extends AbstractQueryService
         }
     }
 
-    private ResultProcessor makeResultProcessor() {
+    private ResultProcessor makeResultProcessor(PathQuery pq) {
         ResultProcessor processor;
         boolean summarising = StringUtils.isNotBlank(request.getParameter("summaryPath"));
         switch(getFormat()) {
@@ -426,7 +426,10 @@ public class QueryResultService extends AbstractQueryService
                 processor = new RDFProcessor(request, im);
                 break;
             case ITEMS_XML:
-                processor = new ItemsXMLProcessor(im);
+                if (summarising) {
+                    throw new BadRequestException("Summaries are not available as Items XML");
+                }
+                processor = new ItemsXMLProcessor(im.getModel(), pq);
                 break;
             default:
                 processor = new ResultProcessor();
