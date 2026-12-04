@@ -67,6 +67,7 @@ import org.intermine.webservice.server.output.JSONRowResultProcessor;
 import org.intermine.webservice.server.output.JSONTableResultProcessor;
 import org.intermine.webservice.server.output.RDFProcessor;
 import org.intermine.webservice.server.output.JSONSummaryProcessor;
+import org.intermine.webservice.server.output.ItemsXMLProcessor;
 import org.intermine.webservice.server.query.AbstractQueryService;
 
 /**
@@ -381,7 +382,7 @@ public class QueryResultService extends AbstractQueryService
             }
         }
 
-        ResultProcessor processor = makeResultProcessor();
+        ResultProcessor processor = makeResultProcessor(pq);
         if (it.hasNext()) { // Prime the batch fetching pumps
             try {
                 if (canGoFaster) {
@@ -397,7 +398,7 @@ public class QueryResultService extends AbstractQueryService
         }
     }
 
-    private ResultProcessor makeResultProcessor() {
+    private ResultProcessor makeResultProcessor(PathQuery pq) {
         ResultProcessor processor;
         boolean summarising = StringUtils.isNotBlank(request.getParameter("summaryPath"));
         switch(getFormat()) {
@@ -423,6 +424,12 @@ public class QueryResultService extends AbstractQueryService
                 break;
             case N_TRIPLES:
                 processor = new RDFProcessor(request, im);
+                break;
+            case ITEMS_XML:
+                if (summarising) {
+                    throw new BadRequestException("Summaries are not available as Items XML");
+                }
+                processor = new ItemsXMLProcessor(im.getModel(), pq);
                 break;
             default:
                 processor = new ResultProcessor();

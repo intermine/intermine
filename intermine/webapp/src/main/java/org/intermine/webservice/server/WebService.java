@@ -56,6 +56,7 @@ import org.intermine.webservice.server.exceptions.ServiceForbiddenException;
 import org.intermine.webservice.server.exceptions.UnauthorizedException;
 import org.intermine.webservice.server.output.CSVFormatter;
 import org.intermine.webservice.server.output.HTMLTableFormatter;
+import org.intermine.webservice.server.output.ItemsXMLFormatter;
 import org.intermine.webservice.server.output.JSONFormatter;
 import org.intermine.webservice.server.output.JSONObjectFormatter;
 import org.intermine.webservice.server.output.JSONResultFormatter;
@@ -912,6 +913,12 @@ public abstract class WebService
             case RDF:
                 output = new RDFOutput(out);
                 ResponseUtil.setRDFHeader(response, "result.xml");
+                break;
+            case ITEMS_XML:
+                output = new StreamedOutput(out, new ItemsXMLFormatter(), separator);
+                filename += ".xml";
+                ResponseUtil.setXMLHeader(response, filename);
+
                 break;
             default:
                 output = getDefaultOutput(out, os, separator);
