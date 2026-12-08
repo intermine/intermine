@@ -193,6 +193,7 @@ public class TagManager
      * @param userName the user name associated with the tag.
      */
     protected void deleteTag(String tagName, String taggedObject, String type, String userName) {
+        requireUserName(userName);
         List<Tag> tags = getTags(tagName, taggedObject, type, userName);
         if (tags.size() > 0 && tags.get(0) != null) {
             deleteTag(tags.get(0));
@@ -204,17 +205,29 @@ public class TagManager
     }
 
     /**
-     * Deletes tags object from the database. Any null arguments will be treated as
-     * wildcards.
+     * Deletes tags object from the database. A null tag name, tagged object or type is treated
+     * as a wildcard; the user name may not be null (it would mean every user).
      * @param tagName tag name
      * @param taggedObject object id of tagged object
      * @param type tag type
      * @param userName user name
+     * @throws IllegalArgumentException if the user name is null
      */
     public void deleteTags(String tagName, String taggedObject, String type, String userName) {
+        requireUserName(userName);
         List<Tag> tags = getTags(tagName, taggedObject, type, userName);
         for (Tag tag : tags) {
             deleteTag(tag);
+        }
+    }
+
+    /**
+     * A null user name is a wildcard to getTags. Deleting with it, or listing "the user's tags"
+     * with it, would act on the tags of every user (an anonymous profile has no user name).
+     */
+    private static void requireUserName(String userName) {
+        if (userName == null) {
+            throw new IllegalArgumentException("userName may not be null");
         }
     }
 
@@ -272,8 +285,10 @@ public class TagManager
      *
      * @param userName user name
      * @return tags
+     * @throws IllegalArgumentException if the user name is null
      */
     public List<Tag> getUserTags(String userName) {
+        requireUserName(userName);
         return getTags(null, null, null, userName);
     }
 
@@ -709,8 +724,10 @@ public class TagManager
      * @param taggedObject tagged object
      * @param type tag type
      * @param userName user name
+     * @throws IllegalArgumentException if the user name is null
      */
     public void deleteObjectTags(String taggedObject, String type, String userName) {
+        requireUserName(userName);
         List<Tag> tags = getTags(null, taggedObject, type, userName);
         for (Tag tag : tags) {
             deleteTag(tag);

@@ -168,8 +168,11 @@ public class AjaxServices
         try {
             WebContext ctx = WebContextFactory.get();
             HttpSession session = ctx.getSession();
-            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             Profile profile = SessionMethods.getProfile(session);
+            if (profile == null || !profile.isSuperuser()) {
+                return null; // superuser only (the link is shown to the superuser only)
+            }
+            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             Map<String, ApiTemplate> templates = profile.getSavedTemplates();
             TemplateQuery t = templates.get(templateName);
             WebResultsExecutor executor = im.getWebResultsExecutor(profile);
@@ -198,8 +201,11 @@ public class AjaxServices
         try {
             WebContext ctx = WebContextFactory.get();
             HttpSession session = ctx.getSession();
-            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             Profile profile = SessionMethods.getProfile(session);
+            if (profile == null || !profile.isSuperuser()) {
+                return null; // superuser only (the link is shown to the superuser only)
+            }
+            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             Map<String, ApiTemplate> templates = profile.getSavedTemplates();
             ApiTemplate template = templates.get(templateName);
             TemplateSummariser summariser = im.getTemplateSummariser();
@@ -305,6 +311,9 @@ public class AjaxServices
         try {
             WebContext ctx = WebContextFactory.get();
             HttpSession session = ctx.getSession();
+            if (!isOwnAccount(session, username)) {
+                return null;
+            }
             final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             final ProfileManager pm = im.getProfileManager();
             Profile p = pm.getProfile(username);
@@ -313,6 +322,15 @@ public class AjaxServices
             processException(e);
             return null;
         }
+    }
+
+    /**
+     * The API key methods act on the logged-in user's own account only (MyMine passes the
+     * current user's name); any other name would give or take away another user's key.
+     */
+    private static boolean isOwnAccount(HttpSession session, String username) {
+        Profile profile = SessionMethods.getProfile(session);
+        return profile != null && profile.isLoggedIn() && profile.getUsername().equals(username);
     }
 
     /**
@@ -327,6 +345,9 @@ public class AjaxServices
         try {
             WebContext ctx = WebContextFactory.get();
             HttpSession session = ctx.getSession();
+            if (!isOwnAccount(session, username)) {
+                return null;
+            }
             final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             final ProfileManager pm = im.getProfileManager();
             Profile p = pm.getProfile(username);
@@ -1064,7 +1085,19 @@ public class AjaxServices
      */
     public static String getNewsPreview(String rssURL) {
         try {
+            // only the feed the mine is configured with (project.rss, which the pages pass):
+            // any other URL would make this a proxy to local files and internal services
+            Properties webProperties = SessionMethods.getWebProperties(
+                    WebContextFactory.get().getServletContext());
+            String feed = (webProperties == null) ? null
+                    : webProperties.getProperty("project.rss");
+            if (StringUtils.isBlank(feed) || !feed.trim().equals(rssURL)) {
+                return "";
+            }
             URL url = new URL(rssURL);
+            if (!"http".equals(url.getProtocol()) && !"https".equals(url.getProtocol())) {
+                return "";
+            }
 
             BufferedReader in = new BufferedReader(new InputStreamReader(url.openStream()));
             String str;
@@ -1179,8 +1212,12 @@ public class AjaxServices
         try {
             HttpServletRequest request = getRequest();
             HttpSession session = request.getSession();
-            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             Profile profile  = getProfile(request);
+            if (profile == null || !profile.isLoggedIn()) {
+                // an anonymous visitor has no tags; with no user name the tag of any user matched
+                return "Deleting tag failed.";
+            }
+            final InterMineAPI im = SessionMethods.getInterMineAPI(session);
             TagManager manager = im.getTagManager();
             BagManager bm = im.getBagManager();
             TemplateManager tm = im.getTemplateManager();

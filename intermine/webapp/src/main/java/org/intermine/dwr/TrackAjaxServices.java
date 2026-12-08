@@ -21,11 +21,14 @@ import java.util.List;
 
 import org.apache.commons.lang.StringUtils;
 import org.apache.log4j.Logger;
+import org.directwebremoting.WebContext;
+import org.directwebremoting.WebContextFactory;
 import org.intermine.api.InterMineAPI;
 import org.intermine.api.tracker.util.ListTrackerEvent;
 import org.intermine.objectstore.ObjectStore;
 import org.intermine.objectstore.intermine.ObjectStoreInterMineImpl;
 import org.intermine.web.context.InterMineContext;
+import org.intermine.web.logic.session.SessionMethods;
 
 /**
  * @author Daniela Butano
@@ -46,6 +49,12 @@ public class TrackAjaxServices
      * Construct a ajax services object that does tracking stuff.
      */
     public TrackAjaxServices() {
+        // DWR makes one per call; the tracker data (other users' searches, template and list
+        // use) is for the superuser's MyMine page only
+        WebContext ctx = WebContextFactory.get();
+        if (ctx == null || !SessionMethods.isSuperUser(ctx.getSession())) {
+            throw new SecurityException("Only the superuser can read the tracker data.");
+        }
         final InterMineAPI im = InterMineContext.getInterMineAPI();
         uos = im.getProfileManager().getProfileObjectStoreWriter().getObjectStore();
     }

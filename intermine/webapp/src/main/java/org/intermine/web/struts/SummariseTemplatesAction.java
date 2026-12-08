@@ -54,9 +54,14 @@ public class SummariseTemplatesAction extends InterMineAction
             HttpServletResponse response)
         throws Exception {
         HttpSession session = request.getSession();
-        final InterMineAPI im = SessionMethods.getInterMineAPI(session);
-
         Profile profile = SessionMethods.getProfile(session);
+        // summarising every public template is the superuser's (MyMine link for the superuser)
+        if (profile == null || !profile.isSuperuser()) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                    "Only the superuser can summarise templates.");
+            return null;
+        }
+        final InterMineAPI im = SessionMethods.getInterMineAPI(session);
         final TemplateSummariser summariser = im.getTemplateSummariser();
 
         TemplateManager templateManager = new TemplateManager(profile);

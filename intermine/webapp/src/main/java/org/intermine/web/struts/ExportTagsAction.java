@@ -56,8 +56,13 @@ public class ExportTagsAction extends InterMineAction
                                  HttpServletResponse response)
         throws Exception {
         HttpSession session = request.getSession();
-        final InterMineAPI im = SessionMethods.getInterMineAPI(request.getSession());
         Profile profile = SessionMethods.getProfile(session);
+        // an anonymous visitor has no tags; with no user name getUserTags meant every user's tags
+        if (profile == null || !profile.isLoggedIn()) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Log in to export your tags.");
+            return null;
+        }
+        final InterMineAPI im = SessionMethods.getInterMineAPI(request.getSession());
 
         StringWriter sw = new StringWriter();
         XMLOutputFactory factory = XMLOutputFactory.newInstance();
