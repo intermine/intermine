@@ -49,6 +49,7 @@ tokens {
     ORDER_DESC;
 //    BIOSEG_CONSTRAINT;    see NOTE above
 //    INT4RANGE_CONSTRAINT;
+    CONCAT_OP;
 }
 
 
@@ -121,10 +122,11 @@ safe_function: #( SAFE_FUNCTION (
                 | "strpos" abstract_value abstract_value
                 | "substr" abstract_value abstract_value (abstract_value)?
                 | "coalesce" abstract_value abstract_value
-                | "stddev" abstract_value ) ) ;
+                | "stddev" abstract_value
+                | IDENTIFIER abstract_value ) ) ;
 
 unsafe_function: #( UNSAFE_FUNCTION abstract_value
-            ( ( PLUS | PERCENT | ASTERISK | DIVIDE | POWER | MINUS ) abstract_value )+ ) ;
+            ( ( PLUS | PERCENT | ASTERISK | DIVIDE | POWER | MINUS | CONCAT_OP ) abstract_value )+ ) ;
 
 field_name: #( FIELD_NAME IDENTIFIER );
 
@@ -460,6 +462,8 @@ safe_function:
             | "substr" OPEN_PAREN! abstract_value COMMA! abstract_value (COMMA! abstract_value)? CLOSE_PAREN!
             | "coalesce" OPEN_PAREN! abstract_value COMMA! abstract_value CLOSE_PAREN!
             | "stddev" OPEN_PAREN! abstract_value CLOSE_PAREN!
+            // length() matches as an identifier, so columns named "length" still parse.
+            | IDENTIFIER OPEN_PAREN! abstract_value CLOSE_PAREN!
         )
         { #safe_function = #([SAFE_FUNCTION, "SAFE_FUNCTION"], #safe_function); }
     ;
@@ -472,6 +476,7 @@ unsafe_function:
             | (safe_abstract_value DIVIDE)=> safe_abstract_value DIVIDE safe_abstract_value
             | (safe_abstract_value POWER)=> safe_abstract_value POWER safe_abstract_value
             | (safe_abstract_value MINUS)=> safe_abstract_value MINUS safe_abstract_value
+            | (safe_abstract_value CONCAT_OP)=> safe_abstract_value ( CONCAT_OP safe_abstract_value )+
         )
         { #unsafe_function = #([UNSAFE_FUNCTION, "UNSAFE_FUNCTION"], #unsafe_function); }
     ;
@@ -597,7 +602,7 @@ MINUS: ( '-' ( '0'..'9' )+ '.' '0'..'9' )=> '-' ( '0'..'9' )+ '.' ( '0'..'9' )+ 
         | '-';
 DIVIDE: '/';
 PERCENT: '%';
-VERTBAR: '|';
+VERTBAR: '|' ( '|' { _ttype = CONCAT_OP; } )? ;
 COLONTYPE: "::";
 
 EQ: '=';

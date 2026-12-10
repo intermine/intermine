@@ -226,7 +226,8 @@ public class IqlQuery
         } else if (qn instanceof QueryField) {
             QueryField qf = (QueryField) qn;
             return escapeReservedWord(q.getAliases().get(qf.getFromElement())) + "."
-                + escapeReservedWord(qf.getFieldName()) + (qf.getSecondFieldName() == null ? ""
+                + escapeReservedWord(qf.getFieldName())
+                + (qf.getSecondFieldName() == null ? ""
                         : "." + escapeReservedWord(qf.getSecondFieldName()));
         } else if (qn instanceof QueryValue) {
             Object obj = ((QueryValue) qn).getValue();
@@ -546,6 +547,9 @@ public class IqlQuery
                 + nodeToString(q, qe.getArg2(), parameters, null)
                 + (qe.getArg3() == null ? "" : ", "
                         + nodeToString(q, qe.getArg3(), parameters, null)) + ")";
+        } else if (qe.getOperation() == QueryExpression.CONCAT) {
+            return "CONCAT(" + nodeToString(q, qe.getArg1(), parameters, null) + ", "
+                + nodeToString(q, qe.getArg2(), parameters, null) + ")";
         } else if (qe.getOperation() == QueryExpression.INDEX_OF) {
             return "INDEXOF(" + nodeToString(q, qe.getArg1(), parameters, null) + ", "
                 + nodeToString(q, qe.getArg2(), parameters, null) + ")";
@@ -559,6 +563,8 @@ public class IqlQuery
         } else if (qe.getOperation() == QueryExpression.LEAST) {
             return "LEAST(" + nodeToString(q, qe.getArg1(), parameters, null) + ","
                 + nodeToString(q, qe.getArg2(), parameters, null) + ")";
+        } else if (qe.getOperation() == QueryExpression.LENGTH) {
+            return "LENGTH(" + nodeToString(q, qe.getArg1(), parameters, null) + ")";
         } else {
             String retval = nodeToString(q, qe.getArg1(), parameters, null);
             switch (qe.getOperation()) {
@@ -609,8 +615,9 @@ public class IqlQuery
             IqlQuery subquery = c.getQuery().getIqlQuery();
             // Add the parameters of the subquery to this query
             parameters.addAll(subquery.getParameters());
-            return (c.getQueryEvaluable() == null ? nodeToString(q, c.getQueryClass(), parameters,
-                        null) : nodeToString(q, c.getQueryEvaluable(), parameters, null))
+            return (c.getQueryEvaluable() == null
+                    ? nodeToString(q, c.getQueryClass(), parameters, null)
+                    : nodeToString(q, c.getQueryEvaluable(), parameters, null))
                 + " " + c.getOp().toString() + " ("
                 + subquery.getQueryString() + ")";
         } else if (cc instanceof ClassConstraint) {

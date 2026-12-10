@@ -62,11 +62,25 @@ public class ModifyBagDetailsAction extends InterMineAction
                                  HttpServletResponse response)
         throws Exception {
         HttpSession session = request.getSession();
-        final InterMineAPI im = SessionMethods.getInterMineAPI(session);
         Profile profile = SessionMethods.getProfile(session);
-
-        Model model = im.getModel();
         ModifyBagDetailsForm mbdf = (ModifyBagDetailsForm) form;
+
+        // BagManager.getBag also finds public and shared lists: items are only removed from, or
+        // added to, the visitor's own lists (as the list web services do).
+        String changed = null;
+        if (request.getParameter("removeFromBag") != null) {
+            changed = mbdf.getBagName();
+        } else if (request.getParameter("addToBag") != null) {
+            changed = mbdf.getExistingBagName();
+        }
+        if (changed != null && !profile.getSavedBags().containsKey(changed)) {
+            SessionMethods.recordError("You can only change your own lists.", session);
+            return new ForwardParameters(mapping.findForward("bagDetails"))
+                .addParameter("bagName", mbdf.getBagName()).forward();
+        }
+
+        final InterMineAPI im = SessionMethods.getInterMineAPI(session);
+        Model model = im.getModel();
         BagManager bagManager = im.getBagManager();
 
         InterMineBag imBag = bagManager.getBag(profile, mbdf.getBagName());

@@ -412,10 +412,14 @@ public class Profile
                 }
             }
             searchRepository.receiveEvent(new DeletionEvent(template));
-            TagManager tagManager = getTagManager();
-            tagManager.deleteObjectTags(name, TagTypes.TEMPLATE, username);
-            if (trackerDelegate != null && deleteTracks) {
-                trackerDelegate.updateTemplateName(name, "deleted_" + name);
+            // An anonymous profile has no tags and no template tracks: with no user name these
+            // calls would act on every user's template of this name.
+            if (isLoggedIn()) {
+                TagManager tagManager = getTagManager();
+                tagManager.deleteObjectTags(name, TagTypes.TEMPLATE, username);
+                if (trackerDelegate != null && deleteTracks) {
+                    trackerDelegate.updateTemplateName(name, "deleted_" + name);
+                }
             }
             invalidateTemplateCacheIfRequired();
         }
@@ -717,8 +721,12 @@ public class Profile
             bagToDelete.delete();
         }
 
-        TagManager tagManager = getTagManager();
-        tagManager.deleteObjectTags(name, TagTypes.BAG, username);
+        // An anonymous profile has no tags: with no user name this would delete every user's
+        // tags on lists of this name.
+        if (isLoggedIn()) {
+            TagManager tagManager = getTagManager();
+            tagManager.deleteObjectTags(name, TagTypes.BAG, username);
+        }
     }
 
     /**
@@ -828,6 +836,10 @@ public class Profile
     }
 
     private void moveTagsToNewObject(String oldTaggedObj, String newTaggedObj, String type) {
+        if (!isLoggedIn()) {
+            // no tags of its own; with no user name getTags would return every user's tags
+            return;
+        }
         TagManager tagManager = getTagManager();
         List<Tag> tags = tagManager.getTags(null, oldTaggedObj, type, username);
         for (Tag tag : tags) {

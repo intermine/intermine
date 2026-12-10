@@ -980,6 +980,15 @@ public final class IqlQueryParser
                 case IqlTokenTypes.LITERAL_least:
                     type = -7;
                     break;
+                case IqlTokenTypes.IDENTIFIER:
+                    if ("length".equalsIgnoreCase(ast.getText())) {
+                        type = -8;
+                    } else if ("concat".equalsIgnoreCase(ast.getText())) {
+                        type = -9;
+                    } else {
+                        throw new IllegalArgumentException("Unknown function: " + ast.getText());
+                    }
+                    break;
                 default:
                     throw new IllegalArgumentException("Unknown AST node: " + ast.getText() + " ["
                             + ast.getType() + "]");
@@ -1010,6 +1019,16 @@ public final class IqlQueryParser
             return new QueryExpression(firstObj, QueryExpression.GREATEST, secondObj);
         } else if (type == -7) {
             return new QueryExpression(firstObj, QueryExpression.LEAST, secondObj);
+        } else if (type == -8) {
+            if (secondObj != null) {
+                throw new IllegalArgumentException("Too many arguments for length function");
+            }
+            return new QueryExpression(QueryExpression.LENGTH, firstObj);
+        } else if (type == -9) {
+            if (secondObj == null) {
+                throw new IllegalArgumentException("Too few arguments for concat function");
+            }
+            return new QueryExpression(firstObj, QueryExpression.CONCAT, secondObj);
         } else if (type == QueryFunction.COUNT) {
             return new QueryFunction();
         } else {

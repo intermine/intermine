@@ -10,108 +10,105 @@ package org.intermine.webservice.server.output;
  *
  */
 
-import org.intermine.api.InterMineAPI;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
 import org.intermine.api.results.ResultElement;
 import org.intermine.metadata.ClassDescriptor;
-import org.intermine.metadata.FieldDescriptor;
 import org.intermine.metadata.Model;
 import org.intermine.model.FastPathObject;
+import org.intermine.model.InterMineObject;
 import org.intermine.pathquery.Path;
 import org.intermine.pathquery.PathException;
+import org.intermine.pathquery.PathQuery;
 import org.intermine.webservice.server.core.ResultProcessor;
 import org.intermine.webservice.server.exceptions.BadRequestException;
 import org.intermine.xml.full.FullRenderer;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
-
 /**
- * A result processor for Items XML.
- * @author See version control
+ * A result processor that writes each object in a result set once, as an Items XML item.
  *
+ * The fields written for an object are the attributes in the query view plus the
+ * references and collections that the view passes through, for every class in the
+ * view that the object is an instance of.
+ *
+ * @author See version control
  */
 public class ItemsXMLProcessor extends ResultProcessor
 {
-    private final InterMineAPI im;
+    private final Model model;
+    private final Map<ClassDescriptor, Set<String>> fieldsByClass;
 
     /**
      * Constructor
-     * @param im API object used to access data model
-     *
+     * @param model the data model
+     * @param pq the query whose results will be written
      */
-    public ItemsXMLProcessor(InterMineAPI im) {
-        this.im = im;
+    public ItemsXMLProcessor(Model model, PathQuery pq) {
+        this.model = model;
+        this.fieldsByClass = fieldsByClass(pq);
+    }
+
+    private static Map<ClassDescriptor, Set<String>> fieldsByClass(PathQuery pq) {
+        Map<ClassDescriptor, Set<String>> fields = new LinkedHashMap<>();
+        for (String view : pq.getView()) {
+            Path path;
+            try {
+                path = pq.makePath(view);
+            } catch (PathException e) {
+                throw new BadRequestException(view + " is not a valid path", e);
+            }
+            while (!path.isRootPath()) {
+                Path parent = path.getPrefix();
+                ClassDescriptor owner = parent.getLastClassDescriptor();
+                if (!fields.containsKey(owner)) {
+                    fields.put(owner, new TreeSet<String>());
+                }
+                fields.get(owner).add(path.getEndFieldDescriptor().getName());
+                path = parent;
+            }
+        }
+        return fields;
+    }
+
+    private Set<String> fieldsFor(FastPathObject obj) {
+        Set<String> fields = new TreeSet<>();
+        for (Map.Entry<ClassDescriptor, Set<String>> entry : fieldsByClass.entrySet()) {
+            if (entry.getKey().getType().isInstance(obj)) {
+                fields.addAll(entry.getValue());
+            }
+        }
+        return fields;
     }
 
     @Override
     public void write(Iterator<List<ResultElement>> resultIt, Output output) {
-
-        Model model = im.getModel();
-
-        while (resultIt.hasNext())  {
-            Map<String, FastPathObject> objMap = new HashMap<>();
-            Map<String, Set<String>> fieldsMap = new HashMap<>();
-
-            ClassDescriptor currentClassDesc = null;
-            String currentClassName = null;
-
-            // Get the next row
-            List<ResultElement> elements = resultIt.next();
-
-            // Iterate over cells in the row
-            for (ResultElement element : elements) {
-                Path path = element.getPath();
-
-                ClassDescriptor classDescriptor = path.getLastClassDescriptor();
-
-                if (currentClassDesc == null || currentClassDesc != classDescriptor) {
-                    currentClassDesc = classDescriptor;
-                    currentClassName = currentClassDesc.getName();
-
-                    FastPathObject obj = element.getObject();
-
-                    objMap.putIfAbsent(currentClassName, obj);
-                    fieldsMap.putIfAbsent(currentClassName, new HashSet<>());
-
-                    String stringPath = path.toString();
-                    stringPath = stringPath.substring(0, stringPath.lastIndexOf("."));
-
-                    try {
-                        Path partialPath = new Path(im.getModel(), stringPath);
-                        if (partialPath.endIsReference() || partialPath.endIsCollection()) {
-                            FieldDescriptor fd = partialPath.getEndFieldDescriptor();
-                            String parentClassName =
-                                partialPath.getSecondLastClassDescriptor().getName();
-                            fieldsMap.putIfAbsent(parentClassName, new HashSet<>());
-                            Set<String> parentFields = fieldsMap.get(parentClassName);
-                            parentFields.add(fd.getName());
-                        }
-                    } catch (PathException pe) {
-                        throw new BadRequestException(stringPath + " is not a valid path");
-                    }
+        Set<Integer> writtenIds = new HashSet<>();
+        while (resultIt.hasNext()) {
+            Set<FastPathObject> writtenInRow =
+                Collections.newSetFromMap(new IdentityHashMap<FastPathObject, Boolean>());
+            for (ResultElement element : resultIt.next()) {
+                // Outer-joined cells with no object are null or hold no object.
+                FastPathObject obj = (element == null) ? null : element.getObject();
+                if (obj == null) {
+                    continue;
                 }
-
-                FieldDescriptor fd = path.getEndFieldDescriptor();
-                fieldsMap.get(currentClassName).add(fd.getName());
-            }
-
-            for (Map.Entry<String, Set<String>> entry : fieldsMap.entrySet()) {
-                String name = entry.getKey();
-                Set<String> includeFields = entry.getValue();
-                FastPathObject obj = objMap.get(name);
-
-                String xml = FullRenderer.render(obj, model, includeFields);
-
-                List<String> xmlList = new ArrayList<String>();
-                xmlList.add(xml);
-
-                output.addResultItem(xmlList);
+                boolean firstSighting = (obj instanceof InterMineObject)
+                    ? writtenIds.add(((InterMineObject) obj).getId())
+                    : writtenInRow.add(obj);
+                if (firstSighting) {
+                    List<String> xml = new ArrayList<String>();
+                    xml.add(FullRenderer.render(obj, model, fieldsFor(obj)));
+                    output.addResultItem(xml);
+                }
             }
         }
     }

@@ -1036,6 +1036,13 @@ public class Query implements SQLStringable
                         gotType = true;
                     }
                     break;
+                case SqlTokenTypes.CONCAT_OP:
+                    if (!gotType) {
+                        retval = new Function(Function.CONCAT);
+                        retval.add(firstObj);
+                        gotType = true;
+                    }
+                    break;
                 case SqlTokenTypes.MINUS:
                     if (!gotType) {
                         retval = new Function(Function.MINUS);
@@ -1174,6 +1181,15 @@ public class Query implements SQLStringable
                 case SqlTokenTypes.LITERAL_least:
                     if (!gotType) {
                         retval = new Function(Function.LEAST);
+                        gotType = true;
+                    }
+                    break;
+                case SqlTokenTypes.IDENTIFIER:
+                    if (!"length".equalsIgnoreCase(ast.getText())) {
+                        throw new IllegalArgumentException("Unknown function: " + ast.getText());
+                    }
+                    if (!gotType) {
+                        retval = new Function(Function.LENGTH);
                         gotType = true;
                     }
                     break;
