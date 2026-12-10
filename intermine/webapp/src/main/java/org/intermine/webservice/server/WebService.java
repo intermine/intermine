@@ -66,7 +66,6 @@ import org.intermine.webservice.server.output.RDFOutput;
 import org.intermine.webservice.server.output.Output;
 import org.intermine.webservice.server.output.PlainFormatter;
 import org.intermine.webservice.server.output.StreamedOutput;
-import org.intermine.webservice.server.output.ItemsXMLFormatter;
 import org.intermine.webservice.server.output.TabFormatter;
 import org.intermine.webservice.server.output.XMLFormatter;
 
